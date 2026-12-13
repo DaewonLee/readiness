@@ -20,7 +20,7 @@
  */
 const TABS = {
   samples: { label: ['Sample ID'], badge: 'Current location', subtitle: ['preparer', 'start', 'resin', 'geometry'] },
-  series: { label: ['Series ID'], badge: 'sample ID', subtitle: ['start', 'knife ID', 'tape', 'thickness', '# of sections'] },
+  series: { label: ['Series ID'], badge: 'sample ID', subtitle: ['start', 'knife ID', 'substrate', 'thickness', '# of sections'] },
   knives: { label: ['Maker', 'SN'], badge: 'Location', subtitle: ['Width', 'Ultra / Histo', 'Usage', 'cutting quality'] },
 };
 

@@ -14,7 +14,7 @@ export const SAMPLES = [
 ];
 
 export const SERIES = [
-  ['Series ID', 'start', 'finish', 'preparer', 'knife ID', 'sample ID', 'tape', 'thickness', 'cutting speed', 'cycle time', '# of sections'],
+  ['Series ID', 'start', 'finish', 'preparer', 'knife ID', 'sample ID', 'substrate', 'thickness', 'cutting speed', 'cycle time', '# of sections'],
   ['1', '', '', 'Alex', '', '', 'CNT'],
   [],
   ['1', '10/22/2026', '10/22/2026', 'J', 'Syntek 10mm', 'T2', 'aluminum', '100nm', '0.4', '', '~500'],
