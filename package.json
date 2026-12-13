@@ -1,0 +1,9 @@
+{
+  "name": "readiness-app-workspace",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/backend.test.mjs",
+    "dev:server": "node test/dev-server.mjs"
+  }
+}
