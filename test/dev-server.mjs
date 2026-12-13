@@ -22,6 +22,20 @@ http
       res.writeHead(204, { 'Access-Control-Allow-Headers': 'content-type' }).end();
       return;
     }
+    if (req.method === 'POST' && req.url === '/__test/insert-column') {
+      // Test hook: act like the admin inserting a column in the sheet, e.g.
+      // {"tab":"samples","after":12,"header":"new column"}
+      let raw = '';
+      req.on('data', (chunk) => (raw += chunk));
+      req.on('end', () => {
+        const { tab, after, header } = JSON.parse(raw);
+        const sheet = ss.getSheetByName(tab);
+        sheet.insertColumnsAfter(after, 1);
+        sheet.put(1, after + 1, header);
+        res.writeHead(200, { 'content-type': 'application/json' }).end('{"ok":true}');
+      });
+      return;
+    }
     if (req.method !== 'POST') {
       res.writeHead(200, { 'content-type': 'application/json' }).end(env.execute('doGet').getContent());
       return;

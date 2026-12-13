@@ -324,6 +324,36 @@ test('edits follow the row even after rows are inserted above it', () => {
   assert.equal(sheet.cell(u2.r + 1, 1).v, 'U2');
 });
 
+test('writes are refused if columns were inserted or moved after the app loaded the tab', () => {
+  const env = setup();
+  const s = env.login(ADMIN);
+  const tab = ok(call(env, s, 'getTab', { tab: 'samples' }));
+  const t3 = tab.rows.find((r) => r.v[1] === 'T3');
+  const dehydration = colOf(tab, 'dehydration'); // column 13, empty for T3
+  const sheet = env.ss.getSheetByName('samples');
+  sheet.insertColumnsAfter(12, 1); // admin inserts an empty column before "dehydration"
+  sheet.put(1, 13, 'new column');
+
+  // Without the header check, this edit would land in the new, equally empty column 13.
+  fails(call(env, s, 'updateRow', {
+    tab: 'samples', id: t3.id, changes: [{ c: dehydration, name: 'dehydration', from: '', to: '100% EtOH' }],
+  }), 'columns_changed');
+  fails(call(env, s, 'addRow', {
+    tab: 'samples', values: { 1: 'U9', [dehydration]: 'x' }, names: { 1: 'Sample ID', [dehydration]: 'dehydration' },
+  }), 'columns_changed');
+  assert.equal(sheet.cell(t3.r, 13).v, '');
+  assert.equal(sheet.cell(t3.r, 14).v, '');
+  assert.equal(sheet.getLastRow(), 7, 'no row was added');
+
+  // After reloading the tab, the same edit goes to the right column.
+  const fresh = ok(call(env, s, 'getTab', { tab: 'samples' }));
+  const c = colOf(fresh, 'dehydration');
+  assert.equal(c, 14);
+  ok(call(env, s, 'updateRow', { tab: 'samples', id: t3.id, changes: [{ c, name: 'dehydration', from: '', to: '100% EtOH' }] }));
+  assert.equal(sheet.cell(t3.r, 14).v, '100% EtOH');
+  ok(call(env, s, 'addRow', { tab: 'samples', values: { 1: 'U9' }, names: { 1: 'Sample ID' } }));
+});
+
 test('editing a row that was deleted, or with bad input, is refused', () => {
   const env = setup();
   const s = env.login(ADMIN);

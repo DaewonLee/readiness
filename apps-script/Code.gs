@@ -68,7 +68,7 @@ function route_(req) {
   switch (req.action) {
     case 'me': return profile_(user);
     case 'getTab': return getTab_(user, req.tab);
-    case 'addRow': return addRow_(user, req.tab, req.values);
+    case 'addRow': return addRow_(user, req.tab, req.values, req.names);
     case 'updateRow': return updateRow_(user, req.tab, req.id, req.changes);
     case 'getPhotos': return getPhotos_(user, req.photoIds, req.size);
     case 'uploadPhoto': return uploadPhoto_(user, req.tab, req.itemId, req.image, req.thumb, req.caption);
@@ -259,7 +259,8 @@ function getTab_(user, tab) {
   };
 }
 
-function addRow_(user, tab, values) {
+/** values: { column number: text }; names: { column number: header the app saw } */
+function addRow_(user, tab, values, names) {
   requireAccess_(user, tab, 'edit');
   if (!values || typeof values !== 'object') throw new AppError('bad_request', 'Nothing to save.');
   return withLock_(function () {
@@ -271,6 +272,7 @@ function addRow_(user, tab, values) {
     Object.keys(values).forEach(function (key) {
       const c = Number(key);
       if (!valid[c]) throw new AppError('bad_request', 'Unknown column ' + key + '. Reload and try again.');
+      checkColumnName_(snap, c, names && names[key]);
       const text = cleanInput_(values[key]);
       if (text === '') return;
       cells[c - 1] = toCell_(text);
@@ -292,7 +294,7 @@ function addRow_(user, tab, values) {
   });
 }
 
-/** changes: [{ c: column number, from: value the user saw, to: new value }] */
+/** changes: [{ c: column number, name: its header as the app saw it, from: value the user saw, to: new value }] */
 function updateRow_(user, tab, id, changes) {
   requireAccess_(user, tab, 'edit');
   if (!Array.isArray(changes) || !changes.length) throw new AppError('bad_request', 'Nothing to save.');
@@ -305,6 +307,7 @@ function updateRow_(user, tab, id, changes) {
     const edits = changes.map(function (ch) {
       const c = Number(ch && ch.c);
       if (!valid[c]) throw new AppError('bad_request', 'Unknown column ' + (ch && ch.c) + '. Reload and try again.');
+      checkColumnName_(snap, c, ch.name);
       if (row.f && row.f.indexOf(c) >= 0) {
         throw new AppError('formula_cell', '"' + columnName_(snap, c) + '" is calculated by a formula, so it can only be changed in the sheet.');
       }
@@ -418,6 +421,18 @@ function takenIds_(snap) {
   const taken = {};
   snap.rows.forEach(function (r) { if (r.id) taken[r.id] = true; });
   return taken;
+}
+
+/**
+ * The app sends each column's header along with its number. If they no longer match, columns
+ * were inserted, deleted or moved in the sheet after the app loaded the tab, and the number
+ * would point at the wrong column, so nothing is written.
+ */
+function checkColumnName_(snap, c, name) {
+  if (name === undefined || name === null) return;
+  if (String(name).trim() !== (snap.headers[c - 1] || '')) {
+    throw new AppError('columns_changed', "The sheet's columns were changed since you opened this.");
+  }
 }
 
 function validColumns_(snap) {

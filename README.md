@@ -128,6 +128,32 @@ in, add a tab named **`access`** to the sheet:
 - Changes apply on their next action. Removing someone's row cuts them off right away.
 - The `name` column is just for you.
 
+## Editing the sheet directly
+
+The admin can keep working in the sheet as usual. The app picks up changes the next time it
+loads a tab: when it's opened, when someone returns to it after a minute, or when they tap ↻.
+
+| In the sheet you… | What happens in the app |
+|---|---|
+| Change a value | The new value shows up. If someone was editing that same field in the app, their save is stopped and they're shown your value first. |
+| Add rows, anywhere | They show up and get an ID automatically. Blank spacer rows are ignored. |
+| Delete a row | It disappears. Its photos stay in the `photos` tab and in Drive but no longer show. |
+| Add, delete or move columns | The app follows: new columns appear in the details and the form under their header. If someone is mid-edit, nothing is saved into the wrong column; their form refreshes and keeps what they typed. |
+| Rename a column | Fine, with one catch: the columns named in `TABS` in `Code.gs` (such as `Sample ID` and `Current location`) set each list row's name, badge and second line. Rename one of those and update `TABS` too. |
+| Rename a tab, or add a new one | Needs a change to `TABS` in `Code.gs`, plus a new column in the `access` tab for a new tab. |
+| Use a formula | The value shows in the app, but only the sheet can change it. |
+
+Two things to avoid:
+- **Sorting only part of the columns.** Use **Sort sheet** from a column letter's ▾ menu, or a
+  filter. **Sort range** on a selection that leaves out the hidden `app_id` column would
+  scramble which ID belongs to which row.
+- **Editing or deleting the hidden `app_id` column.** If it's deleted, the app makes new IDs
+  and existing photos lose their link to their rows.
+
+To remove a photo, delete its row in the `photos` tab and, if you like, trash the file in Drive.
+The `changelog` tab only records changes made in the app. For changes made in the sheet, use
+**File → Version history**.
+
 ## Changing things later
 
 - **Server code:** paste the new `Code.gs` into Apps Script and save. Then go to

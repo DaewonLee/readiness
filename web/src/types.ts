@@ -49,6 +49,8 @@ export interface TabData {
 
 export interface Change {
   c: number;
+  /** The column's header as the app saw it; the server refuses the change if it moved. */
+  name: string;
   from: string;
   to: string;
 }

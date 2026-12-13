@@ -4,7 +4,7 @@ import { columnLabel, columnValues, rowTitle, tabSingular, todayText } from '../
 import { goBack, navigate } from '../router';
 import { loadTab, peekTab, putRow, useStoreVersion, useTab } from '../store';
 import { toast } from '../toast';
-import type { Column, Row, TabData, UserProfile } from '../types';
+import type { Change, Column, Row, TabData, UserProfile } from '../types';
 
 /**
  * Columns whose values usually come from another tab: the form also suggests that tab's values.
@@ -18,6 +18,7 @@ const REFERENCES: Record<string, Record<string, { tab: string; column: string }>
 };
 
 const clean = (s: string | undefined) => (s ?? '').replace(/\r\n?/g, '\n').trim();
+const columnsKey = (cols: Column[]) => cols.map((c) => `${c.c}:${c.name}`).join('|');
 
 function defaultsFor(data: TabData, user: UserProfile): Record<number, string> {
   const values: Record<number, string> = {};
@@ -36,7 +37,9 @@ export function RowForm({ tab, rowId, user }: { tab: string; rowId?: string; use
   useStoreVersion(); // so suggestions update when another tab's rows arrive
   const row = rowId ? data?.rows.find((r) => r.id === rowId) : undefined;
 
-  // `base` is the row as it was when editing started; `values` is what's in the form.
+  // The form keeps its own copy of the columns, the row as it was when editing started
+  // (`base`) and what's typed (`values`), all keyed by column number.
+  const [formCols, setFormCols] = useState<Column[] | null>(null);
   const [base, setBase] = useState<Row | undefined>();
   const [values, setValues] = useState<Record<number, string> | null>(null);
   const [changedInSheet, setChangedInSheet] = useState<Record<number, string>>({});
@@ -51,8 +54,11 @@ export function RowForm({ tab, rowId, user }: { tab: string; rowId?: string; use
 
   useEffect(() => {
     if (values || !data) return;
-    if (isNew) setValues(defaultsFor(data, user));
-    else if (row) {
+    if (isNew) {
+      setFormCols(data.columns);
+      setValues(defaultsFor(data, user));
+    } else if (row) {
+      setFormCols(data.columns);
       setBase(row);
       setValues({ ...row.v });
     }
@@ -65,14 +71,47 @@ export function RowForm({ tab, rowId, user }: { tab: string; rowId?: string; use
     });
   }, [tab, user.tabs]);
 
-  const changes = useMemo(() => {
-    if (!data || !values) return [];
-    return data.columns
+  const changes: Change[] = useMemo(() => {
+    if (!formCols || !values) return [];
+    return formCols
       .filter((col) => !base?.f?.includes(col.c))
       .filter((col) => clean(values[col.c]) !== (isNew ? '' : base?.v[col.c] || ''))
-      .map((col) => ({ c: col.c, from: base?.v[col.c] || '', to: clean(values[col.c]) }));
-  }, [data, values, base, isNew]);
+      .map((col) => ({ c: col.c, name: col.name, from: base?.v[col.c] || '', to: clean(values[col.c]) }));
+  }, [formCols, values, base, isNew]);
   const dirty = changes.length > 0;
+
+  /**
+   * Columns were inserted, deleted or moved in the sheet while the form was open: rebuild the
+   * form from the sheet's latest rows, carrying over what the user typed by column name.
+   */
+  function remap(fresh: TabData, oldCols: Column[], edits: Change[], message: string) {
+    const latest = isNew ? undefined : fresh.rows.find((r) => r.id === rowId);
+    if (!isNew && !latest) {
+      setError('This row is no longer in the sheet. It may have been deleted.');
+      return;
+    }
+    const next: Record<number, string> = isNew ? {} : { ...latest!.v };
+    edits.forEach((ch) => {
+      const old = oldCols.find((col) => col.c === ch.c);
+      const target = old && fresh.columns.find((col) => (old.name ? col.name === old.name : !col.name && col.letter === old.letter));
+      if (target) next[target.c] = ch.to;
+    });
+    setFormCols(fresh.columns);
+    setBase(latest);
+    setValues(next);
+    setChangedInSheet({});
+    setError(message);
+  }
+
+  const COLUMNS_MOVED = "The sheet's columns were changed while this form was open. The form now matches the sheet and your entries were kept; check them, then save.";
+
+  // Fresh rows arrived with a different set of columns (e.g. the form opened from the saved copy).
+  useEffect(() => {
+    if (data && formCols && values && columnsKey(data.columns) !== columnsKey(formCols)) {
+      remap(data, formCols, changes, COLUMNS_MOVED);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -89,7 +128,7 @@ export function RowForm({ tab, rowId, user }: { tab: string; rowId?: string; use
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    if (!data || !values || saving) return;
+    if (!data || !values || !formCols || saving) return;
     setError('');
     if (!dirty) {
       if (isNew) setError('Fill in at least one field.');
@@ -100,8 +139,12 @@ export function RowForm({ tab, rowId, user }: { tab: string; rowId?: string; use
     try {
       if (isNew) {
         const entered: Record<number, string> = {};
-        changes.forEach((ch) => (entered[ch.c] = ch.to));
-        const added = await api.addRow(tab, entered);
+        const names: Record<number, string> = {};
+        changes.forEach((ch) => {
+          entered[ch.c] = ch.to;
+          names[ch.c] = ch.name;
+        });
+        const added = await api.addRow(tab, entered, names);
         putRow(tab, added);
         toast(`Added ${rowTitle(data, added)}`);
         navigate({ tab, rowId: added.id }, { replace: true });
@@ -114,7 +157,11 @@ export function RowForm({ tab, rowId, user }: { tab: string; rowId?: string; use
     } catch (err) {
       const apiErr = err as ApiError;
       setSaving(false);
-      if (apiErr.code === 'conflict' && base) {
+      if (apiErr.code === 'columns_changed') {
+        const fresh = await loadTab(tab);
+        if (fresh) remap(fresh, formCols, changes, COLUMNS_MOVED);
+        else setError(apiErr.message);
+      } else if (apiErr.code === 'conflict' && base) {
         await showLatest(apiErr.message);
       } else {
         setError(apiErr.message);
@@ -125,6 +172,10 @@ export function RowForm({ tab, rowId, user }: { tab: string; rowId?: string; use
   /** After a conflict: load the sheet's latest values, keeping what the user typed. */
   async function showLatest(message: string) {
     const fresh = await loadTab(tab);
+    if (fresh && formCols && columnsKey(fresh.columns) !== columnsKey(formCols)) {
+      remap(fresh, formCols, changes, `${message} ${COLUMNS_MOVED}`);
+      return;
+    }
     const latest = fresh?.rows.find((r) => r.id === rowId);
     if (!fresh || !latest || !base) {
       setError(`${message} This row could not be reloaded; it may have been deleted.`);
@@ -184,7 +235,8 @@ export function RowForm({ tab, rowId, user }: { tab: string; rowId?: string; use
           </div>
         )}
         {values &&
-          data.columns.map((col) => (
+          formCols &&
+          formCols.map((col) => (
             <Field
               key={col.c}
               col={col}

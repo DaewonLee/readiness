@@ -58,7 +58,8 @@ export const api = {
   login: (idToken: string) => call<{ session: string; user: UserProfile }>('login', { idToken }),
   me: () => call<UserProfile>('me'),
   getTab: (tab: string) => call<TabData>('getTab', { tab }),
-  addRow: (tab: string, values: Record<number, string>) => call<Row>('addRow', { tab, values }),
+  addRow: (tab: string, values: Record<number, string>, names: Record<number, string>) =>
+    call<Row>('addRow', { tab, values, names }),
   updateRow: (tab: string, id: string, changes: Change[]) => call<Row>('updateRow', { tab, id, changes }),
   getPhotos: (photoIds: string[], size: 'thumb' | 'full') =>
     call<Record<string, string | null>>('getPhotos', { photoIds, size }),
