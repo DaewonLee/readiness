@@ -242,6 +242,14 @@ code {
   width: 26px;
   height: 26px;
 }
+/* The logo is a black circle: give it a light ring so it shows on dark backgrounds. */
+@media (prefers-color-scheme: dark) {
+  .brand img,
+  .login-icon {
+    border-radius: 50%;
+    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.4);
+  }
+}
 
 .tabs {
   display: flex;
