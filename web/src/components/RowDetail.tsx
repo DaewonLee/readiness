@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { columnLabel, rowBadge, rowTitle } from '../format';
-import { BackIcon, EditIcon } from '../icons';
+import { BackIcon, EditIcon, ExternalIcon } from '../icons';
+import { isLinkColumn, parseLinkLines, splitLinks } from '../links';
 import { goBack, navigate } from '../router';
 import { loadTab, useTab } from '../store';
 import { Photos } from './Photos';
@@ -39,7 +40,8 @@ export function RowDetail({ tab, rowId }: { tab: string; rowId: string }) {
   const title = rowTitle(data, row);
   const badge = rowBadge(data, row);
   const canEdit = data.access === 'edit';
-  const filled = data.columns.filter((col) => row.v[col.c]);
+  const linkCols = data.columns.filter((col) => row.v[col.c] && isLinkColumn(col));
+  const filled = data.columns.filter((col) => row.v[col.c] && !isLinkColumn(col));
   const empty = data.columns.filter((col) => !row.v[col.c]);
 
   return (
@@ -57,6 +59,9 @@ export function RowDetail({ tab, rowId }: { tab: string; rowId: string }) {
         )}
       </div>
       <div className="detail-body">
+        {linkCols.map((col) => (
+          <LinkList key={col.c} title={columnLabel(col)} text={row.v[col.c]} />
+        ))}
         <Photos tab={tab} itemId={row.id} photos={data.photos[row.id] || []} canEdit={canEdit} />
         <dl className="fields">
           {filled.map((col) => (
@@ -65,7 +70,9 @@ export function RowDetail({ tab, rowId }: { tab: string; rowId: string }) {
                 {columnLabel(col)}
                 {row.f?.includes(col.c) && <span className="fx">formula</span>}
               </dt>
-              <dd>{row.v[col.c]}</dd>
+              <dd>
+                <Linkified text={row.v[col.c]} />
+              </dd>
             </div>
           ))}
         </dl>
@@ -89,5 +96,53 @@ export function RowDetail({ tab, rowId }: { tab: string; rowId: string }) {
         </p>
       </div>
     </div>
+  );
+}
+
+/** A links column, shown as one button per link. Lines without a link show as plain text. */
+function LinkList({ title, text }: { title: string; text: string }) {
+  const lines = parseLinkLines(text);
+  return (
+    <section className="links" aria-label={title}>
+      <h3>{title}</h3>
+      <ul>
+        {lines.map((line, i) =>
+          line.url ? (
+            <li key={i}>
+              <a className="link-card" href={line.url} target="_blank" rel="noopener noreferrer">
+                <span className="link-text">
+                  <span className="link-label">{line.label || line.host}</span>
+                  <span className="link-url">{line.label ? line.host : line.url.replace(/^https?:\/\//i, '')}</span>
+                </span>
+                <ExternalIcon />
+              </a>
+            </li>
+          ) : (
+            <li key={i} className="link-plain">
+              {line.label}
+            </li>
+          ),
+        )}
+      </ul>
+    </section>
+  );
+}
+
+/** Shows text with any http(s) addresses in it as links. */
+function Linkified({ text }: { text: string }) {
+  const parts = splitLinks(text);
+  if (parts.length === 1 && !parts[0].url) return <>{text}</>;
+  return (
+    <>
+      {parts.map((p, i) =>
+        p.url ? (
+          <a key={i} href={p.url} target="_blank" rel="noopener noreferrer">
+            {p.text}
+          </a>
+        ) : (
+          <span key={i}>{p.text}</span>
+        ),
+      )}
+    </>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, ApiError } from '../api';
 import { columnLabel, columnValues, rowTitle, tabSingular, todayText } from '../format';
+import { isLinkColumn } from '../links';
 import { goBack, navigate } from '../router';
 import { loadTab, peekTab, putRow, useStoreVersion, useTab } from '../store';
 import { toast } from '../toast';
@@ -267,17 +268,18 @@ function Field(props: {
   const { col, data, tab, value, formula, changedTo, onChange, disabled } = props;
   const id = `field-${col.c}`;
   const isLabel = data.settings.label.includes(col.c);
-  const long = /note|comment/i.test(col.name) || value.length > 50 || value.includes('\n');
+  const links = isLinkColumn(col);
+  const long = links || /note|comment/i.test(col.name) || value.length > 50 || value.includes('\n');
 
   const ref = REFERENCES[tab]?.[col.name.trim().toLowerCase()];
   const other = ref ? peekTab(ref.tab) : undefined;
   const suggestions = useMemo(() => {
-    if (isLabel) return [];
+    if (isLabel || links) return [];
     const own = columnValues(data, col.c);
     const otherCol = other?.columns.find((c) => c.name.trim().toLowerCase() === ref!.column);
     const extra = other && otherCol ? columnValues(other, otherCol.c, 200) : [];
     return [...new Set([...own, ...extra])];
-  }, [data, col, ref, other, isLabel]);
+  }, [data, col, ref, other, isLabel, links]);
 
   const placeholder = useMemo(() => {
     if (!isLabel) return undefined;
@@ -292,6 +294,19 @@ function Field(props: {
         <div className="readonly" id={id}>
           {value || '—'} <span className="fx">formula · change it in the sheet</span>
         </div>
+      ) : links ? (
+        <textarea
+          id={id}
+          value={value}
+          rows={3}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={'https://…\naligned https://…'}
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          aria-describedby={`${id}-hint`}
+          disabled={disabled}
+        />
       ) : long ? (
         <textarea id={id} value={value} rows={3} onChange={(e) => onChange(e.target.value)} disabled={disabled} />
       ) : (
@@ -304,6 +319,11 @@ function Field(props: {
           autoComplete="off"
           disabled={disabled}
         />
+      )}
+      {links && !formula && (
+        <p className="field-hint" id={`${id}-hint`}>
+          One link per line. To name a link, type the name before it on the same line.
+        </p>
       )}
       {suggestions.length > 0 && !formula && (
         <datalist id={`${id}-list`}>

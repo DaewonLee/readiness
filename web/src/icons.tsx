@@ -81,3 +81,8 @@ export const SortIcon = () => (
     <path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4" />
   </Icon>
 );
+export const ExternalIcon = () => (
+  <Icon width="18" height="18">
+    <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+  </Icon>
+);

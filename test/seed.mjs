@@ -14,10 +14,11 @@ export const SAMPLES = [
 ];
 
 export const SERIES = [
-  ['Series ID', 'start', 'finish', 'preparer', 'knife ID', 'sample ID', 'substrate', 'thickness', 'cutting speed', 'cycle time', '# of sections'],
+  ['Series ID', 'start', 'finish', 'preparer', 'knife ID', 'sample ID', 'substrate', 'thickness', 'cutting speed', 'cycle time', '# of sections', 'viewer links'],
   ['1', '', '', 'Alex', '', '', 'CNT'],
   [],
-  ['1', '10/22/2026', '10/22/2026', 'J', 'Syntek 10mm', 'T2', 'aluminum', '100nm', '0.4', '', '~500'],
+  ['1', '10/22/2026', '10/22/2026', 'J', 'Syntek 10mm', 'T2', 'aluminum', '100nm', '0.4', '', '~500',
+    'aligned stack https://viewer.example.org/datasets/lab/T2-series-1\nhttps://viewer.example.org/annotations/5f2c9e1b?view=xy'],
   ['2', '10/23/2026', '10/23/2026', 'J', 'XY 100', 'U1', 'polyester', '150nm', '0.6', '', '~12'],
   ['3', '', '', 'J'],
   ['4'],

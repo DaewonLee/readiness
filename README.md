@@ -142,6 +142,7 @@ loads a tab: when it's opened, when someone returns to it after a minute, or whe
 | Rename a column | Fine, with one catch: the columns named in `TABS` in `Code.gs` (such as `Sample ID` and `Current location`) set each list row's name, badge and second line. Rename one of those and update `TABS` too. |
 | Rename a tab, or add a new one | Needs a change to `TABS` in `Code.gs`, plus a new column in the `access` tab for a new tab. |
 | Use a formula | The value shows in the app, but only the sheet can change it. |
+| Put links in a column whose name contains "link" or "url" (such as `viewer links` in series) | Each line of the cell shows as a button that opens the link. To name a link, type the name before it on the same line: `aligned stack https://…`. In a sheet cell, Ctrl+Enter (⌘+Enter on a Mac) starts a new line. Web addresses in other columns are clickable too. |
 
 Two things to avoid:
 - **Sorting only part of the columns.** Use **Sort sheet** from a column letter's ▾ menu, or a

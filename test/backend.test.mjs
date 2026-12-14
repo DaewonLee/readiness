@@ -191,9 +191,10 @@ test('rows added or pasted in the sheet get ids on the next read, and copied ids
   const before = ok(call(env, s, 'getTab', { tab: 'series' }));
   const sheet = env.ss.getSheetByName('series');
   // Admin copies a whole row (including its hidden id) to a new row, and types another row.
-  const copiedId = sheet.cell(4, 12).v;
+  const idCol = sheet.header().indexOf('app_id') + 1;
+  const copiedId = sheet.cell(4, idCol).v;
   sheet.put(9, 1, '5');
-  sheet.put(9, 12, copiedId);
+  sheet.put(9, idCol, copiedId);
   sheet.put(10, 1, '6');
   const after = ok(call(env, s, 'getTab', { tab: 'series' }));
   assert.equal(after.rows.length, before.rows.length + 2);
