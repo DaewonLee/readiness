@@ -97,6 +97,7 @@ export function Main({ user, onSignOut }: { user: UserProfile; onSignOut: () => 
             <p className="menu-name">{user.name || user.email}</p>
             <p className="menu-email">{user.email}</p>
             {user.isAdmin && <p className="menu-role">Admin</p>}
+            <p className="menu-version">Version {__APP_VERSION__}</p>
             <button type="button" className="btn" onClick={onSignOut}>
               Sign out
             </button>

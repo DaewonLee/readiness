@@ -6,6 +6,7 @@ import { Main } from './components/Main';
 import { clearStore } from './store';
 import { Toasts } from './toast';
 import type { UserProfile } from './types';
+import { reloadToVersion, useNewerVersion } from './update';
 
 // Read Google's sign-in result once, before React renders (and before any effect runs twice).
 const redirect = takeRedirectResult();
@@ -86,8 +87,22 @@ export default function App() {
       ) : (
         <LoginScreen message={auth.message} onSignedIn={signedIn} />
       )}
+      <UpdateBar />
       <Toasts />
     </>
+  );
+}
+
+function UpdateBar() {
+  const newer = useNewerVersion();
+  if (!newer) return null;
+  return (
+    <div className="update-bar" role="status">
+      <span>A new version of the app is ready.</span>
+      <button type="button" className="btn primary" onClick={() => reloadToVersion(newer)}>
+        Reload
+      </button>
+    </div>
   );
 }
 
