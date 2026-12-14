@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { tabTitle } from '../format';
 import { navigate, useRoute } from '../router';
 import { loadTab, tabAge } from '../store';
@@ -28,6 +28,12 @@ export function Main({ user, onSignOut }: { user: UserProfile; onSignOut: () => 
     document.addEventListener('pointerdown', onPointer);
     return () => document.removeEventListener('pointerdown', onPointer);
   }, []);
+
+  // The detail pane stays on screen between rows, so start each row (or its form) at the top.
+  const detailPane = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (detailPane.current) detailPane.current.scrollTop = 0;
+  }, [route.tab, route.rowId, route.mode]);
 
   // Coming back to the app after a while: fetch fresh rows.
   useEffect(() => {
@@ -101,7 +107,9 @@ export function Main({ user, onSignOut }: { user: UserProfile; onSignOut: () => 
         <section className="pane list-pane" aria-label={tabTitle(tab)}>
           <RowList key={tab} tab={tab} selectedId={route.rowId} />
         </section>
-        <section className="pane detail-pane">{detail}</section>
+        <section className="pane detail-pane" ref={detailPane}>
+          {detail}
+        </section>
       </main>
       <nav className="tabs tabs-bottom" aria-label="Tabs">
         {tabButtons}

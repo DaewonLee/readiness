@@ -766,8 +766,33 @@ code {
 .links {
   margin-bottom: 14px;
 }
+.links-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.links-head .link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+}
+.links-head .link-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.links-empty {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  color: var(--faint);
+  font-size: 14px;
+}
 .links h3 {
-  margin: 0 0 6px;
+  margin: 0;
   font-size: 13px;
   font-weight: 600;
   color: var(--muted);

@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { columnLabel, rowBadge, rowTitle } from '../format';
-import { BackIcon, EditIcon, ExternalIcon } from '../icons';
+import { BackIcon, EditIcon, ExternalIcon, PlusIcon } from '../icons';
 import { isLinkColumn, parseLinkLines, splitLinks } from '../links';
 import { goBack, navigate } from '../router';
 import { loadTab, useTab } from '../store';
 import { Photos } from './Photos';
+import { focusFieldOnOpen } from './RowForm';
 
 export function RowDetail({ tab, rowId }: { tab: string; rowId: string }) {
   const { data, error } = useTab(tab);
@@ -40,9 +41,14 @@ export function RowDetail({ tab, rowId }: { tab: string; rowId: string }) {
   const title = rowTitle(data, row);
   const badge = rowBadge(data, row);
   const canEdit = data.access === 'edit';
-  const linkCols = data.columns.filter((col) => row.v[col.c] && isLinkColumn(col));
+  // Link columns always show, even when empty, so it's clear where links go.
+  const linkCols = data.columns.filter(isLinkColumn);
   const filled = data.columns.filter((col) => row.v[col.c] && !isLinkColumn(col));
-  const empty = data.columns.filter((col) => !row.v[col.c]);
+  const empty = data.columns.filter((col) => !row.v[col.c] && !isLinkColumn(col));
+  const addLink = (name: string) => {
+    focusFieldOnOpen(name);
+    navigate({ tab, rowId, mode: 'edit' });
+  };
 
   return (
     <div className="detail">
@@ -60,7 +66,12 @@ export function RowDetail({ tab, rowId }: { tab: string; rowId: string }) {
       </div>
       <div className="detail-body">
         {linkCols.map((col) => (
-          <LinkList key={col.c} title={columnLabel(col)} text={row.v[col.c]} />
+          <LinkList
+            key={col.c}
+            title={columnLabel(col)}
+            text={row.v[col.c] || ''}
+            onAdd={canEdit && !row.f?.includes(col.c) ? () => addLink(col.name) : undefined}
+          />
         ))}
         <Photos tab={tab} itemId={row.id} photos={data.photos[row.id] || []} canEdit={canEdit} />
         <dl className="fields">
@@ -100,11 +111,19 @@ export function RowDetail({ tab, rowId }: { tab: string; rowId: string }) {
 }
 
 /** A links column, shown as one button per link. Lines without a link show as plain text. */
-function LinkList({ title, text }: { title: string; text: string }) {
+function LinkList({ title, text, onAdd }: { title: string; text: string; onAdd?: () => void }) {
   const lines = parseLinkLines(text);
   return (
     <section className="links" aria-label={title}>
-      <h3>{title}</h3>
+      <div className="links-head">
+        <h3>{title}</h3>
+        {onAdd && (
+          <button type="button" className="link-btn" onClick={onAdd}>
+            <PlusIcon /> Add link
+          </button>
+        )}
+      </div>
+      {lines.length === 0 && <p className="links-empty">No links yet.</p>}
       <ul>
         {lines.map((line, i) =>
           line.url ? (

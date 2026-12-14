@@ -18,6 +18,12 @@ const REFERENCES: Record<string, Record<string, { tab: string; column: string }>
   },
 };
 
+// A field to focus when the form next opens, by column name (set by "Add link" on a row).
+let pendingFocus: string | null = null;
+export function focusFieldOnOpen(columnName: string) {
+  pendingFocus = columnName;
+}
+
 const clean = (s: string | undefined) => (s ?? '').replace(/\r\n?/g, '\n').trim();
 const columnsKey = (cols: Column[]) => cols.map((c) => `${c.c}:${c.name}`).join('|');
 
@@ -64,6 +70,23 @@ export function RowForm({ tab, rowId, user }: { tab: string; rowId?: string; use
       setValues({ ...row.v });
     }
   }, [data, row, isNew, values, user]);
+
+  // "Add link": put the cursor on a new line at the end of that field.
+  useEffect(() => {
+    if (!pendingFocus || !formCols || !values) return;
+    const col = formCols.find((c) => c.name === pendingFocus);
+    pendingFocus = null;
+    if (!col) return;
+    const current = values[col.c] || '';
+    if (current.trim()) setValues((prev) => ({ ...prev!, [col.c]: current.replace(/\s*$/, '\n') }));
+    requestAnimationFrame(() => {
+      const el = document.getElementById(`field-${col.c}`) as HTMLTextAreaElement | HTMLInputElement | null;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(el.value.length, el.value.length);
+      el.scrollIntoView({ block: 'center' });
+    });
+  }, [formCols, values]);
 
   // Load the tabs that feed suggestions (e.g. sample IDs while logging a series).
   useEffect(() => {
